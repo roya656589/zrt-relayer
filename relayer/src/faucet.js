@@ -181,11 +181,12 @@ class Faucet {
         const sent = fromTreasury
           ? await this.token.transfer(normalized, amount, { gasLimit: 120000 })
           : await this.mint(normalized, amount);
-        const receipt = await sent.wait(this.chain.confirmations, 90000);
-        if (!receipt || receipt.status !== 1) throw new Error(fromTreasury ? "transfer reverted" : "issue reverted");
         return sent;
       });
 
+      // Blocks on this testnet can take over a minute, so the claim is recorded
+      // as soon as the transaction is broadcast. Holding the response open for
+      // confirmations would time out long before the first block lands.
       this.store.recordClaim(normalized, {
         at: new Date().toISOString(),
         tx: tx.hash,
@@ -197,6 +198,7 @@ class Faucet {
 
       return {
         ok: true,
+        pending: true,
         txHash: tx.hash,
         explorerUrl: `${this.chain.explorer}/tx/${tx.hash}`,
         amount: this.config.faucet.amount,
