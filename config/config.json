@@ -2,7 +2,7 @@
   "version": 2,
   "bridgeEnabled": true,
   "network": "testnet",
-  "deployer": "0x7a5d72d2B9aA5345802511c4C49EEc8E86826192",
+  "generatedAt": "2026-12-20T08:18:36.160Z",
   "route": {
     "tokenId": "0xd29350d118a457eb3698b6aeb455806ad90be0d933b94cf9499bfd817d11b7dc",
     "symbol": "ZRT",
@@ -20,13 +20,13 @@
       "nativeSymbol": "ZTH",
       "nativeName": "Zenith gas token",
       "confirmations": 3,
-      "startBlock": 1013,
+      "startBlock": 1887,
       "token": {
-        "address": "0x69046E985f4F85E7E613DC633E5d8C80F194D0c3",
+        "address": "0x8241Ef295465db0fd4Ba08AB770fE154B364Cdf8",
         "symbol": "ZRT",
         "decimals": 18
       },
-      "bridge": "0xc7b6c96D9E67DFb4A7Afa1d9A1A0D1Bc160B68d1"
+      "bridge": "0x829356D47831C183BDfBe8480bA72B9F56825A74"
     },
     "sepolia": {
       "key": "sepolia",
@@ -38,13 +38,13 @@
       "nativeSymbol": "ETH",
       "nativeName": "Sepolia ether",
       "confirmations": 3,
-      "startBlock": 12368490,
+      "startBlock": 12375033,
       "token": {
-        "address": "0x51e82A309Df17fFE112bcc0C3BD27462AaF8Ae49",
+        "address": "0x1b72044dA189E054a8d4f578c516E3BfBcB13752",
         "symbol": "ZRT",
         "decimals": 18
       },
-      "bridge": "0x3cC348771a670e8a6d899116e60C62D6DdF33d47"
+      "bridge": "0x3BdA872c17b715d654bF7AC46c62bE5248BC4CCF"
     }
   },
   "defaultRoute": {
@@ -58,19 +58,19 @@
     "attestorAddress": "0x49fefA24b766952c8E9a135E74fCF5226B9A0FF8"
   },
   "faucet": {
-    "enabled": true,
+    "enabled": false,
     "amount": "1",
     "cooldownHours": 24,
     "chain": "zenith"
   },
   "contracts": {
     "zenith": {
-      "token": "0x69046E985f4F85E7E613DC633E5d8C80F194D0c3",
-      "bridge": "0xc7b6c96D9E67DFb4A7Afa1d9A1A0D1Bc160B68d1"
+      "token": "0x8241Ef295465db0fd4Ba08AB770fE154B364Cdf8",
+      "bridge": "0x829356D47831C183BDfBe8480bA72B9F56825A74"
     },
     "sepolia": {
-      "token": "0x51e82A309Df17fFE112bcc0C3BD27462AaF8Ae49",
-      "bridge": "0x3cC348771a670e8a6d899116e60C62D6DdF33d47"
+      "token": "0x1b72044dA189E054a8d4f578c516E3BfBcB13752",
+      "bridge": "0x3BdA872c17b715d654bF7AC46c62bE5248BC4CCF"
     }
   }
 }
