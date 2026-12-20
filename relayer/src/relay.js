@@ -134,16 +134,18 @@ class Relayer {
       const bridge = this.bridges[key];
       const peer = Object.entries(this.config.chains).find(([other]) => other !== key)[1];
       const [network, version, relayer, attestor, threshold, count, peerAddress, token] = await Promise.all([
-        this.providers[key].send("eth_chainId", []), bridge.protocolVersion(), bridge.relayer(),
+        this.providers[key].send("eth_chainId", []), bridge.protocolVersion().catch(() => 1n), bridge.relayer(),
         bridge.isAttestor(this.attestorWallet.address), bridge.threshold(), bridge.attestorCount(), bridge.peers(peer.domain),
         bridge.tokens(this.config.tokenId),
       ]);
-      if (Number(network) !== Number(chain.chainId) || version !== 2n ||
+      if (Number(network) !== Number(chain.chainId) || (version !== 2n && version !== 1n) ||
           !attestor || threshold !== 1n || count !== 1n || relayer.toLowerCase() !== this.relayerAddress.toLowerCase() ||
           peerAddress.toLowerCase() !== peer.bridge.toLowerCase() ||
           token.toLowerCase() !== (chain.token.address || chain.token).toLowerCase()) {
         throw new Error(`${key}: bridge wiring does not match configured keys and route`);
       }
+      this.legacy = this.legacy || {};
+      this.legacy[key] = version === 1n;
     }));
   }
 
@@ -339,6 +341,31 @@ class Relayer {
     if (status !== 1n) throw new Error("source packet not confirmed");
     const dstBlock = await confirmed(state.dstChain, dst);
     const dstAt = { blockTag: dstBlock.number };
+    if (this.legacy?.[state.srcChain] || this.legacy?.[state.dstChain]) {
+      // Version 1 bridges: no delivery reservation and no cancellation step.
+      if (await dstBridge.processed(state.packetId, dstAt)) {
+        this.store.upsertTransfer(state.id, { status: STATUS.RECEIVED, error: null });
+        return this.sendAck(this.store.getTransfer(state.id), true, "0x");
+      }
+      if (srcBlock.timestamp > packet.timeout) return this.refund(state);
+      if (dstBlock.timestamp > packet.timeout) {
+        this.store.upsertTransfer(state.id, { error: null });
+        return;
+      }
+      const digestV1 = await dstBridge.attestationDigest(packet);
+      const signatureV1 = this.attestorWallet.signingKey.sign(digestV1).serialized;
+      const senderV1 = dstBridge.connect(this.relayerWallets[state.dstChain]);
+      await senderV1.receivePacket.staticCall(packet, [signatureV1]);
+      const txV1 = await this.run(state.dstChain, async () => {
+        const sent = await senderV1.receivePacket(packet, [signatureV1]);
+        await this.wait(sent, dst.confirmations);
+        return sent;
+      });
+      this.store.upsertTransfer(state.id, { status: STATUS.RECEIVED, error: null, receivedAt: new Date().toISOString(), txs: { receive: txV1.hash } });
+      this.store.save();
+      this.stats.relayed += 1;
+      return this.sendAck(this.store.getTransfer(state.id), true, "0x");
+    }
     const [begun, delivered, cancelled] = await Promise.all([
       srcBridge.deliveryStarted(state.packetId, srcAt),
       dstBridge.processed(state.packetId, dstAt), dstBridge.cancelled(state.packetId, dstAt),
